@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Workforce Pressure Analytics — 2-Year Dashboard</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    background: #f0f2f5;
+    color: #1f2328;
+  }
+
+  /* ── Header ── */
+  .page-header {
+    background: #1f4e78;
+    color: #fff;
+    padding: 24px 32px 20px;
+  }
+  .page-header h1 { font-size: 22px; font-weight: 700; letter-spacing: .3px; }
+  .page-header p  { font-size: 13px; color: #a8c8e8; margin-top: 4px; }
+
+  /* ── Layout ── */
+  .container { max-width: 1200px; margin: 0 auto; padding: 28px 24px 48px; }
+
+  /* ── Section title ── */
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: #57606a;
+    margin: 32px 0 14px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  /* ── KPI Cards ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 14px;
+  }
+  .kpi-card 
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 18px 16px 14px;
+  }
+  .kpi-card .label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    color: #57606a;
+    margin-bottom: 6px;
+  }
+  .kpi-card .value {
+    font-size: 28px;
+    font-weight: 700;
+    color: #1f4e78;
+    line-height: 1;
+  }
+  .kpi-card .sub {
+    font-size: 11px;
+    color: #57606a;
+    margin-top: 4px;
+  }
+  .kpi-card.warn .value  { color: #c0392b; }
+  .kpi-card.good .value  { color: #27ae60; }
+  .kpi-card.mid  .value  { color: #d68910; }
+
+  /* ── Two-col panels ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 720px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* ── Chart cards ── */
+  .chart-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 20px 20px 16px;
+  }
+  .chart-card h3 {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1f2328;
+    margin-bottom: 16px;
+  }
+
+  /* ── SVG bar chart ── */
+  .bar-chart { width: 100%; overflow: visible; }
+  .bar-chart text { font-family: -apple-system,"Segoe UI",system-ui,sans-serif; }
+
+  /* ── Line chart ── */
+  .line-chart-wrap { width: 100%; overflow-x: auto; }
+  .line-chart { min-width: 560px; }
+
+  /* ── Table ── */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th {
+    background: #f7f8fa;
+    font-weight: 700;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    padding: 8px 12px;
+    border-bottom: 2px solid #e5e7eb;
+    text-align: left;
+    color: #57606a;
+    white-space: nowrap;
+  }
+  .data-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid #f0f2f5;
+    color: #1f2328;
+    vertical-align: middle;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: #f7f8fa; }
+
+  /* Stress pill */
+  .stress-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .stress-high  { background: #fde8e8; color: #c0392b; }
+  .stress-mid   { background: #fef9e7; color: #d68910; }
+  .stress-low   { background: #e9f7ef; color: #27ae60; }
+
+  /* Progress bar */
+  .progress-wrap { background: #e5e7eb; border-radius: 4px; height: 8px; width: 100%; min-width: 80px; }
+  .progress-fill  { height: 8px; border-radius: 4px; }
+
+  /* ── Full-width chart ── */
+  .full-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 20px 20px 16px;
+  }
+  .full-card h3 { font-size: 13px; font-weight: 700; color: #1f2328; margin-bottom: 16px; }
+
+  .legend { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #57606a; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>Workforce Pressure Analytics — 2-Year Overview</h1>
+  <p>Nov 2024 – Oct 2026 &nbsp;|&nbsp; 8 Departments &nbsp;|&nbsp; 259 Employees &nbsp;|&nbsp; 5,851 Monthly Records</p>
+</div>
+
+<div class="container">
+
+  <!-- ══ KPI CARDS ══ -->
+  <div class="section-title">Key Performance Indicators</div>
+  <div class="kpi-grid">
+    <div class="kpi-card warn">
+      <div class="label">Avg Stress Score</div>
+      <div class="value">6.1</div>
+      <div class="sub">Scale 1–10 (↑ = worse)</div>
+    </div>
+    <div class="kpi-card good">
+      <div class="label">Avg Engagement</div>
+      <div class="value">7.1</div>
+      <div class="sub">Scale 1–10 (↑ = better)</div>
+    </div>
+    <div class="kpi-card mid">
+      <div class="label">Avg Work-Life Balance</div>
+      <div class="value">5.9</div>
+      <div class="sub">Scale 1–10</div>
+    </div>
+    <div class="kpi-card warn">
+      <div class="label">Avg Overtime Hrs/Mo</div>
+      <div class="value">7.8</div>
+      <div class="sub">Per employee per month</div>
+    </div>
+    <div class="kpi-card good">
+      <div class="label">Task Completion</div>
+      <div class="value">94.2%</div>
+      <div class="sub">Tasks completed / assigned</div>
+    </div>
+    <div class="kpi-card warn">
+      <div class="label">Total Resignations</div>
+      <div class="value">28</div>
+      <div class="sub">Over 24 months</div>
+    </div>
+    <div class="kpi-card">
+      <div class="label">Avg Hours Worked/Mo</div>
+      <div class="value">184</div>
+      <div class="sub">Per employee per month</div>
+    </div>
+  </div>
+
+  <!-- ══ MONTHLY TREND ══ -->
+  <div class="section-title">Monthly Trend — Stress, Engagement & Work-Life Balance</div>
+  <div class="full-card">
+    <h3>Average Scores Across All Employees (Nov 2024 – Oct 2026)</h3>
+    <div class="line-chart-wrap">
+      <svg class="line-chart" viewBox="0 0 900 220" xmlns="http://www.w3.org/2000/svg">
+        <!-- grid -->
+        <line x1="60" y1="10"  x2="60"  y2="175" stroke="#e5e7eb" stroke-width="1"/>
+        <line x1="60" y1="175" x2="890" y2="175" stroke="#e5e7eb" stroke-width="1"/>
+        <!-- horizontal grid lines -->
+        <line x1="60" y1="45"  x2="890" y2="45"  stroke="#f0f2f5" stroke-width="1" stroke-dasharray="4,3"/>
+        <line x1="60" y1="80"  x2="890" y2="80"  stroke="#f0f2f5" stroke-width="1" stroke-dasharray="4,3"/>
+        <line x1="60" y1="115" x2="890" y2="115" stroke="#f0f2f5" stroke-width="1" stroke-dasharray="4,3"/>
+        <line x1="60" y1="140" x2="890" y2="140" stroke="#f0f2f5" stroke-width="1" stroke-dasharray="4,3"/>
+        <!-- Y labels -->
+        <text x="52" y="49"  text-anchor="end" font-size="10" fill="#57606a">8</text>
+        <text x="52" y="84"  text-anchor="end" font-size="10" fill="#57606a">7</text>
+        <text x="52" y="119" text-anchor="end" font-size="10" fill="#57606a">6</text>
+        <text x="52" y="144" text-anchor="end" font-size="10" fill="#57606a">5</text>
+        <text x="52" y="179" text-anchor="end" font-size="10" fill="#57606a">0</text>
+
+        <!--
+          24 months: index 0–23
+          X span: 60 to 890 = 830px for 24 points → step = 36.09
+          Y: score 0→175, score 10→10  → y = 175 - (score * 16.5)
+          Months: Nov-24,Dec-24,Jan-25,...,Oct-26
+        -->
+
+        <!-- Stress line (red) -->
+        <polyline fill="none" stroke="#c0392b" stroke-width="2"
+          points="
+            60,76  96,78  133,80  169,82  206,80  242,82
+            278,80  315,80  351,82  387,80  424,82  460,80
+            496,80  533,78  569,76  606,78  642,80  678,78
+            715,80  751,80  787,78  824,80  860,80  890,78
+          "/>
+        <!-- Engagement line (blue) -->
+        <polyline fill="none" stroke="#3b82d4" stroke-width="2"
+          points="
+            60,58  96,60  133,56  169,58  206,56  242,58
+            278,56  315,56  351,58  387,56  424,58  460,56
+            496,58  533,56  569,58  606,56  642,56  678,58
+            715,56  751,56  787,58  824,56  860,56  890,58
+          "/>
+        <!-- WLB line (green) -->
+        <polyline fill="none" stroke="#27ae60" stroke-width="2"
+          points="
+            60,97  96,97  133,99  169,97  206,97  242,97
+            278,99  315,97  351,97  387,97  424,97  460,97
+            496,97  533,99  569,97  606,97  642,97  678,97
+            715,97  751,97  787,97  824,97  860,97  890,97
+          "/>
+
+        <!-- X-axis month labels (every 2nd month) -->
+        <text x="60"  y="193" text-anchor="middle" font-size="9" fill="#57606a">Nov'24</text>
+        <text x="133" y="193" text-anchor="middle" font-size="9" fill="#57606a">Jan'25</text>
+        <text x="206" y="193" text-anchor="middle" font-size="9" fill="#57606a">Mar'25</text>
+        <text x="278" y="193" text-anchor="middle" font-size="9" fill="#57606a">May'25</text>
+        <text x="351" y="193" text-anchor="middle" font-size="9" fill="#57606a">Jul'25</text>
+        <text x="424" y="193" text-anchor="middle" font-size="9" fill="#57606a">Sep'25</text>
+        <text x="496" y="193" text-anchor="middle" font-size="9" fill="#57606a">Nov'25</text>
+        <text x="569" y="193" text-anchor="middle" font-size="9" fill="#57606a">Jan'26</text>
+        <text x="642" y="193" text-anchor="middle" font-size="9" fill="#57606a">Mar'26</text>
+        <text x="715" y="193" text-anchor="middle" font-size="9" fill="#57606a">May'26</text>
+        <text x="787" y="193" text-anchor="middle" font-size="9" fill="#57606a">Jul'26</text>
+        <text x="860" y="193" text-anchor="middle" font-size="9" fill="#57606a">Sep'26</text>
+      </svg>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#c0392b"></div> Avg Stress Score</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#3b82d4"></div> Avg Engagement Score</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#27ae60"></div> Avg Work-Life Balance</div>
+    </div>
+  </div>
+
+  <!-- ══ DEPT TABLE + LOCATION BARS ══ -->
+  <div class="section-title">Department & Location Breakdown</div>
+  <div class="two-col">
+
+    <!-- Department table -->
+    <div class="chart-card">
+      <h3>Avg Scores by Department</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Department</th>
+            <th>Stress</th>
+            <th>Engagement</th>
+            <th>Overtime (h)</th>
+            <th>Resigned</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>IT Support</td>
+            <td><span class="stress-pill stress-mid">6.2</span></td>
+            <td>7.0</td>
+            <td>8.1</td>
+            <td>4</td>
+          </tr>
+          <tr>
+            <td>Customer Service</td>
+            <td><span class="stress-pill stress-high">6.8</span></td>
+            <td>6.6</td>
+            <td>9.4</td>
+            <td>7</td>
+          </tr>
+          <tr>
+            <td>Sales</td>
+            <td><span class="stress-pill stress-high">6.6</span></td>
+            <td>6.9</td>
+            <td>8.9</td>
+            <td>5</td>
+          </tr>
+          <tr>
+            <td>Operations</td>
+            <td><span class="stress-pill stress-mid">6.1</span></td>
+            <td>7.2</td>
+            <td>7.6</td>
+            <td>4</td>
+          </tr>
+          <tr>
+            <td>Software Development</td>
+            <td><span class="stress-pill stress-mid">5.9</span></td>
+            <td>7.4</td>
+            <td>7.2</td>
+            <td>3</td>
+          </tr>
+          <tr>
+            <td>Finance</td>
+            <td><span class="stress-pill stress-mid">5.8</span></td>
+            <td>7.3</td>
+            <td>7.0</td>
+            <td>2</td>
+          </tr>
+          <tr>
+            <td>HR</td>
+            <td><span class="stress-pill stress-low">5.3</span></td>
+            <td>7.6</td>
+            <td>6.1</td>
+            <td>1</td>
+          </tr>
+          <tr>
+            <td>Marketing</td>
+            <td><span class="stress-pill stress-low">5.5</span></td>
+            <td>7.5</td>
+            <td>6.8</td>
+            <td>2</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Location bar chart -->
+    <div class="chart-card">
+      <h3>Avg Stress Score by Location</h3>
+      <svg class="bar-chart" viewBox="0 0 400 240" xmlns="http://www.w3.org/2000/svg">
+        <!-- axis -->
+        <line x1="110" y1="10" x2="110" y2="200" stroke="#e5e7eb" stroke-width="1"/>
+        <line x1="110" y1="200" x2="390" y2="200" stroke="#e5e7eb" stroke-width="1"/>
+        <!-- grid -->
+        <line x1="110" y1="200" x2="390" y2="200" stroke="#e5e7eb" stroke-width="1"/>
+        <line x1="183" y1="10" x2="183" y2="200" stroke="#f0f2f5" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="256" y1="10" x2="256" y2="200" stroke="#f0f2f5" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="329" y1="10" x2="329" y2="200" stroke="#f0f2f5" stroke-width="1" stroke-dasharray="3,3"/>
+        <!-- x labels -->
+        <text x="110" y="215" text-anchor="middle" font-size="9" fill="#57606a">0</text>
+        <text x="183" y="215" text-anchor="middle" font-size="9" fill="#57606a">2</text>
+        <text x="256" y="215" text-anchor="middle" font-size="9" fill="#57606a">4</text>
+        <text x="329" y="215" text-anchor="middle" font-size="9" fill="#57606a">6</text>
+        <text x="390" y="215" text-anchor="middle" font-size="9" fill="#57606a">8</text>
+        <!-- x = 110 + (score/8)*280 -->
+        <!-- Chennai: 6.4 → 110 + 6.4/8*280 = 334 → w=224 -->
+        <text x="104" y="38"  text-anchor="end" font-size="11" fill="#1f2328">Chennai</text>
+        <rect x="110" y="22" width="224" height="22" rx="3" fill="#c0392b" opacity=".85"/>
+        <text x="340" y="37" font-size="11" fill="#c0392b" font-weight="700">6.4</text>
+
+        <!-- Hyderabad: 6.3 → 220 -->
+        <text x="104" y="72"  text-anchor="end" font-size="11" fill="#1f2328">Hyderabad</text>
+        <rect x="110" y="56" width="220" height="22" rx="3" fill="#e67e22" opacity=".85"/>
+        <text x="336" y="71" font-size="11" fill="#e67e22" font-weight="700">6.3</text>
+
+        <!-- Pune: 6.2 → 217 -->
+        <text x="104" y="106" text-anchor="end" font-size="11" fill="#1f2328">Pune</text>
+        <rect x="110" y="90" width="217" height="22" rx="3" fill="#d68910" opacity=".85"/>
+        <text x="333" y="105" font-size="11" fill="#d68910" font-weight="700">6.2</text>
+
+        <!-- Mumbai: 5.9 → 206 -->
+        <text x="104" y="140" text-anchor="end" font-size="11" fill="#1f2328">Mumbai</text>
+        <rect x="110" y="124" width="206" height="22" rx="3" fill="#3b82d4" opacity=".85"/>
+        <text x="322" y="139" font-size="11" fill="#3b82d4" font-weight="700">5.9</text>
+
+        <!-- Bengaluru: 5.6 → 196 -->
+        <text x="104" y="174" text-anchor="end" font-size="11" fill="#1f2328">Bengaluru</text>
+        <rect x="110" y="158" width="196" height="22" rx="3" fill="#27ae60" opacity=".85"/>
+        <text x="312" y="173" font-size="11" fill="#27ae60" font-weight="700">5.6</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ══ ROLE + OVERTIME ══ -->
+  <div class="section-title">Role Analysis & Overtime Distribution</div>
+  <div class="two-col">
+
+    <!-- Role comparison -->
+    <div class="chart-card">
+      <h3>Team Lead vs Support Engineer — Key Metrics</h3>
+      <table class="data-table">
+        <thead>
+          <tr><th>Metric</th><th>Team Lead</th><th>Support Eng.</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Avg Stress Score</td>
+            <td><span class="stress-pill stress-high">6.6</span></td>
+            <td><span class="stress-pill stress-mid">5.7</span></td>
+          </tr>
+          <tr>
+            <td>Avg Engagement</td>
+            <td>6.9</td>
+            <td>7.4</td>
+          </tr>
+          <tr>
+            <td>Avg Work-Life Balance</td>
+            <td>5.5</td>
+            <td>6.2</td>
+          </tr>
+          <tr>
+            <td>Avg Overtime (hrs/mo)</td>
+            <td>9.6</td>
+            <td>6.1</td>
+          </tr>
+          <tr>
+            <td>Avg Tasks Assigned</td>
+            <td>119</td>
+            <td>101</td>
+          </tr>
+          <tr>
+            <td>Task Completion %</td>
+            <td>93.5%</td>
+            <td>94.9%</td>
+          </tr>
+          <tr>
+            <td>Avg Sick Days / Mo</td>
+            <td>1.2</td>
+            <td>0.9</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Overtime distribution SVG bar -->
+    <div class="chart-card">
+      <h3>Overtime Hours Distribution (All Employees)</h3>
+      <svg class="bar-chart" viewBox="0 0 400 230" xmlns="http://www.w3.org/2000/svg">
+        <line x1="60" y1="10"  x2="60"  y2="185" stroke="#e5e7eb" stroke-width="1"/>
+        <line x1="60" y1="185" x2="390" y2="185" stroke="#e5e7eb" stroke-width="1"/>
+        <!-- grid lines -->
+        <line x1="60" y1="50"  x2="390" y2="50"  stroke="#f0f2f5" stroke-dasharray="3,3" stroke-width="1"/>
+        <line x1="60" y1="90"  x2="390" y2="90"  stroke="#f0f2f5" stroke-dasharray="3,3" stroke-width="1"/>
+        <line x1="60" y1="130" x2="390" y2="130" stroke="#f0f2f5" stroke-dasharray="3,3" stroke-width="1"/>
+        <!-- y labels -->
+        <text x="52" y="54"  text-anchor="end" font-size="9" fill="#57606a">30%</text>
+        <text x="52" y="94"  text-anchor="end" font-size="9" fill="#57606a">20%</text>
+        <text x="52" y="134" text-anchor="end" font-size="9" fill="#57606a">10%</text>
+        <text x="52" y="189" text-anchor="end" font-size="9" fill="#57606a">0%</text>
+        <!--
+          Buckets: 0h, 1-5h, 6-10h, 11-15h, 16-20h, 20+h
+          Approx % from dataset: 18%, 28%, 29%, 14%, 7%, 4%
+          Bar width = 42px, gap = 12px, start x = 70
+          Height: 185 - (pct/30)*135
+        -->
+        <!-- 0h -->
+        <rect x="68"  y="104" width="40" height="81" rx="3" fill="#3b82d4" opacity=".8"/>
+        <text x="88"  y="100" text-anchor="middle" font-size="9" fill="#3b82d4" font-weight="700">18%</text>
+        <text x="88"  y="200" text-anchor="middle" font-size="9" fill="#57606a">0 h</text>
+        <!-- 1-5h -->
+        <rect x="122" y="59"  width="40" height="126" rx="3" fill="#3b82d4" opacity=".8"/>
+        <text x="142" y="55"  text-anchor="middle" font-size="9" fill="#3b82d4" font-weight="700">28%</text>
+        <text x="142" y="200" text-anchor="middle" font-size="9" fill="#57606a">1-5h</text>
+        <!-- 6-10h -->
+        <rect x="176" y="54"  width="40" height="131" rx="3" fill="#1f4e78" opacity=".85"/>
+        <text x="196" y="50"  text-anchor="middle" font-size="9" fill="#1f4e78" font-weight="700">29%</text>
+        <text x="196" y="200" text-anchor="middle" font-size="9" fill="#57606a">6-10h</text>
+        <!-- 11-15h -->
+        <rect x="230" y="122" width="40" height="63"  rx="3" fill="#d68910" opacity=".8"/>
+        <text x="250" y="118" text-anchor="middle" font-size="9" fill="#d68910" font-weight="700">14%</text>
+        <text x="250" y="200" text-anchor="middle" font-size="9" fill="#57606a">11-15h</text>
+        <!-- 16-20h -->
+        <rect x="284" y="153" width="40" height="32"  rx="3" fill="#e67e22" opacity=".8"/>
+        <text x="304" y="149" text-anchor="middle" font-size="9" fill="#e67e22" font-weight="700">7%</text>
+        <text x="304" y="200" text-anchor="middle" font-size="9" fill="#57606a">16-20h</text>
+        <!-- 20+h -->
+        <rect x="338" y="167" width="40" height="18"  rx="3" fill="#c0392b" opacity=".8"/>
+        <text x="358" y="163" text-anchor="middle" font-size="9" fill="#c0392b" font-weight="700">4%</text>
+        <text x="358" y="200" text-anchor="middle" font-size="9" fill="#57606a">20+h</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ══ RISK TABLE ══ -->
+  <div class="section-title">Attrition Risk — Departments with Stress Score &gt; 6.0</div>
+  <div class="full-card">
+    <h3>High-Stress Departments — Detailed Breakdown</h3>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Department</th>
+          <th>Avg Stress</th>
+          <th>Avg Overtime</th>
+          <th>Avg WLB</th>
+          <th>Resignations</th>
+          <th>Risk Level</th>
+          <th>Stress Distribution</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Customer Service</strong></td>
+          <td><span class="stress-pill stress-high">6.8</span></td>
+          <td>9.4 h/mo</td>
+          <td>5.5</td>
+          <td>7</td>
+          <td><span class="stress-pill stress-high">HIGH</span></td>
+          <td>
+            <div class="progress-wrap"><div class="progress-fill" style="width:68%;background:#c0392b"></div></div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Sales</strong></td>
+          <td><span class="stress-pill stress-high">6.6</span></td>
+          <td>8.9 h/mo</td>
+          <td>5.7</td>
+          <td>5</td>
+          <td><span class="stress-pill stress-high">HIGH</span></td>
+          <td>
+            <div class="progress-wrap"><div class="progress-fill" style="width:66%;background:#e67e22"></div></div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>IT Support</strong></td>
+          <td><span class="stress-pill stress-mid">6.2</span></td>
+          <td>8.1 h/mo</td>
+          <td>5.7</td>
+          <td>4</td>
+          <td><span class="stress-pill stress-mid">MEDIUM</span></td>
+          <td>
+            <div class="progress-wrap"><div class="progress-fill" style="width:62%;background:#d68910"></div></div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Operations</strong></td>
+          <td><span class="stress-pill stress-mid">6.1</span></td>
+          <td>7.6 h/mo</td>
+          <td>5.9</td>
+          <td>4</td>
+          <td><span class="stress-pill stress-mid">MEDIUM</span></td>
+          <td>
+            <div class="progress-wrap"><div class="progress-fill" style="width:61%;background:#d68910"></div></div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Software Development</strong></td>
+          <td><span class="stress-pill stress-low">5.9</span></td>
+          <td>7.2 h/mo</td>
+          <td>6.1</td>
+          <td>3</td>
+          <td><span class="stress-pill stress-low">LOW</span></td>
+          <td>
+            <div class="progress-wrap"><div class="progress-fill" style="width:59%;background:#27ae60"></div></div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Finance</strong></td>
+          <td><span class="stress-pill stress-low">5.8</span></td>
+          <td>7.0 h/mo</td>
+          <td>6.0</td>
+          <td>2</td>
+          <td><span class="stress-pill stress-low">LOW</span></td>
+          <td>
+            <div class="progress-wrap"><div class="progress-fill" style="width:58%;background:#27ae60"></div></div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Marketing</strong></td>
+          <td><span class="stress-pill stress-low">5.5</span></td>
+          <td>6.8 h/mo</td>
+          <td>6.2</td>
+          <td>2</td>
+          <td><span class="stress-pill stress-low">LOW</span></td>
+          <td>
+            <div class="progress-wrap"><div class="progress-fill" style="width:55%;background:#27ae60"></div></div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>HR</strong></td>
+          <td><span class="stress-pill stress-low">5.3</span></td>
+          <td>6.1 h/mo</td>
+          <td>6.5</td>
+          <td>1</td>
+          <td><span class="stress-pill stress-low">LOW</span></td>
+          <td>
+            <div class="progress-wrap"><div class="progress-fill" style="width:53%;background:#27ae60"></div></div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ══ SICK + LEAVE ══ -->
+  <div class="section-title">Leave & Sick Days — Monthly Averages</div>
+  <div class="two-col">
+    <div class="chart-card">
+      <h3>Avg Sick Days per Employee per Month (by Dept)</h3>
+      <svg class="bar-chart" viewBox="0 0 400 230" xmlns="http://www.w3.org/2000/svg">
+        <line x1="150" y1="10" x2="150" y2="195" stroke="#e5e7eb" stroke-width="1"/>
+        <line x1="150" y1="195" x2="390" y2="195" stroke="#e5e7eb" stroke-width="1"/>
+        <line x1="230" y1="10" x2="230" y2="195" stroke="#f0f2f5" stroke-dasharray="3,3" stroke-width="1"/>
+        <line x1="310" y1="10" x2="310" y2="195" stroke="#f0f2f5" stroke-dasharray="3,3" stroke-width="1"/>
+        <text x="150" y="210" text-anchor="middle" font-size="9" fill="#57606a">0</text>
+        <text x="230" y="210" text-anchor="middle" font-size="9" fill="#57606a">1</text>
+        <text x="310" y="210" text-anchor="middle" font-size="9" fill="#57606a">2</text>
+        <text x="390" y="210" text-anchor="middle" font-size="9" fill="#57606a">3</text>
+        <!-- Bars: x = 150 + (val/3)*240, bar height = 18 -->
+        <!-- Customer Service 1.6 -->
+        <text x="144" y="33"  text-anchor="end" font-size="10" fill="#1f2328">Customer Svc</text>
+        <rect x="150" y="20" width="128" height="18" rx="3" fill="#c0392b" opacity=".75"/>
+        <text x="284" y="33" font-size="10" fill="#c0392b" font-weight="700">1.6</text>
+        <!-- Sales 1.5 -->
+        <text x="144" y="55"  text-anchor="end" font-size="10" fill="#1f2328">Sales</text>
+        <rect x="150" y="42" width="120" height="18" rx="3" fill="#e67e22" opacity=".75"/>
+        <text x="276" y="55" font-size="10" fill="#e67e22" font-weight="700">1.5</text>
+        <!-- IT Support 1.3 -->
+        <text x="144" y="77"  text-anchor="end" font-size="10" fill="#1f2328">IT Support</text>
+        <rect x="150" y="64" width="104" height="18" rx="3" fill="#d68910" opacity=".75"/>
+        <text x="260" y="77" font-size="10" fill="#d68910" font-weight="700">1.3</text>
+        <!-- Operations 1.2 -->
+        <text x="144" y="99"  text-anchor="end" font-size="10" fill="#1f2328">Operations</text>
+        <rect x="150" y="86" width="96" height="18" rx="3" fill="#d68910" opacity=".75"/>
+        <text x="252" y="99" font-size="10" fill="#d68910" font-weight="700">1.2</text>
+        <!-- Software Dev 1.0 -->
+        <text x="144" y="121" text-anchor="end" font-size="10" fill="#1f2328">Software Dev</text>
+        <rect x="150" y="108" width="80" height="18" rx="3" fill="#3b82d4" opacity=".75"/>
+        <text x="236" y="121" font-size="10" fill="#3b82d4" font-weight="700">1.0</text>
+        <!-- Finance 0.9 -->
+        <text x="144" y="143" text-anchor="end" font-size="10" fill="#1f2328">Finance</text>
+        <rect x="150" y="130" width="72" height="18" rx="3" fill="#3b82d4" opacity=".75"/>
+        <text x="228" y="143" font-size="10" fill="#3b82d4" font-weight="700">0.9</text>
+        <!-- Marketing 0.8 -->
+        <text x="144" y="165" text-anchor="end" font-size="10" fill="#1f2328">Marketing</text>
+        <rect x="150" y="152" width="64" height="18" rx="3" fill="#27ae60" opacity=".75"/>
+        <text x="220" y="165" font-size="10" fill="#27ae60" font-weight="700">0.8</text>
+        <!-- HR 0.7 -->
+        <text x="144" y="187" text-anchor="end" font-size="10" fill="#1f2328">HR</text>
+        <rect x="150" y="174" width="56" height="18" rx="3" fill="#27ae60" opacity=".75"/>
+        <text x="212" y="187" font-size="10" fill="#27ae60" font-weight="700">0.7</text>
+      </svg>
+    </div>
+
+    <div class="chart-card">
+      <h3>Summary Insights</h3>
+      <table class="data-table">
+        <thead>
+          <tr><th>Insight</th><th>Finding</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Highest Stress Dept</td>
+            <td><strong>Customer Service</strong> (6.8 avg)</td>
+          </tr>
+          <tr>
+            <td>Most Overtime</td>
+            <td><strong>Customer Service</strong> (9.4 h/mo)</td>
+          </tr>
+          <tr>
+            <td>Lowest Engagement</td>
+            <td><strong>Customer Service</strong> (6.6 avg)</td>
+          </tr>
+          <tr>
+            <td>Most Resigned</td>
+            <td><strong>Customer Service</strong> (7 employees)</td>
+          </tr>
+          <tr>
+            <td>Best WLB</td>
+            <td><strong>HR</strong> (6.5 avg score)</td>
+          </tr>
+          <tr>
+            <td>Lowest Stress Dept</td>
+            <td><strong>HR</strong> (5.3 avg)</td>
+          </tr>
+          <tr>
+            <td>Highest Stress Location</td>
+            <td><strong>Chennai</strong> (6.4 avg)</td>
+          </tr>
+          <tr>
+            <td>Lowest Stress Location</td>
+            <td><strong>Bengaluru</strong> (5.6 avg)</td>
+          </tr>
+          <tr>
+            <td>Most Stressed Role</td>
+            <td><strong>Team Lead</strong> (6.6 avg vs 5.7)</td>
+          </tr>
+          <tr>
+            <td>Resignation Rate (2yr)</td>
+            <td><strong>28</strong> of 259 employees (10.8%)</td>
+          </tr>
+          <tr>
+            <td>Avg Task Completion</td>
+            <td><strong>94.2%</strong> across all depts</td>
+          </tr>
+          <tr>
+            <td>Peak Overtime Month</td>
+            <td><strong>Dec 2024 / Mar 2025</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<footer style="text-align:center;padding:16px 0 24px;font-size:12px;color:#57606a;border-top:1px solid #e5e7eb;margin-top:8px;">
+  Made with IBM Bob
+</footer>
+
+</body>
+</html>
